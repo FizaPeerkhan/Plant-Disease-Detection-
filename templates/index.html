@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Plant Disease Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+  <div class="box">
+    <h2>Plant Disease Detection</h2>
+    <p class="sub">Upload a leaf image and get the prediction.</p>
+
+    <div class="upload-row">
+      <input type="file" id="fileInput" accept="image/*" onchange="previewImage()" />
+      <button onclick="predict()">Predict</button>
+    </div>
+
+    <div class="preview">
+      <img id="previewImg" src="" alt="Preview will appear here" />
+    </div>
+
+    <h3 id="result"></h3>
+  </div>
+
+  <script>
+    function previewImage() {
+      const file = document.getElementById("fileInput").files[0];
+      const previewImg = document.getElementById("previewImg");
+
+      if (!file) {
+        previewImg.src = "";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        previewImg.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function predict() {
+      const file = document.getElementById("fileInput").files[0];
+      const resultBox = document.getElementById("result");
+
+      if (!file) {
+        alert("Please select an image!");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      resultBox.innerText = "Predicting...";
+
+      try {
+        const res = await fetch("/predict", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (data.error) {
+          resultBox.innerText = "Error: " + data.error;
+        } else {
+          resultBox.innerText =
+            "Prediction: " + data.predicted_class + " | Confidence: " + data.confidence + "%";
+        }
+      } catch (err) {
+        resultBox.innerText = "Request failed!";
+      }
+    }
+  </script>
+</body>
+</html>
